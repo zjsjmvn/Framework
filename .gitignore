@@ -42,3 +42,6 @@ quick_gen_project_*_autogen.sh.meta
 !canvas-adapter.ts.meta
 !GPRoundBoxSprite.ts.meta
 !popup-action.ts.meta
+
+# 红点组件会被场景直接序列化，保留脚本身份与新增纯逻辑脚本的元数据。
+!core/ui/red-dot/*.ts.meta

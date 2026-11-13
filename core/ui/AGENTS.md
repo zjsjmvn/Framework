@@ -80,15 +80,13 @@
 ## Red Dot
 
 - 红点路径用 `_` 分隔，例如 `EquipmentBtn_WeaponSlot`。
-- 父节点 value 由子节点求和，只有叶子节点允许直接改值。
-- `RedDotComponent` 用 `UIOpacity` 显示/隐藏，节点必须有该组件。
-- 静态入口用 `setStaticPath`，动态列表项用 `setDynamicPath`。
-- 动态节点 value 归零时会被自动清理。
-- 手动绑定红点监听时，记得在节点销毁或路径失效时解绑。
+- 算法、输入、批次和动态清理遵循 [红点协议](red-dot/readme.md)，业务使用路径 API 修改叶值。
+- 多处展示同一路径时各自 `subscribe()` 并保留独立解绑函数；启用和路径复用后依靠立即回放同步零值。
+- `RedDotComponent` 使用静态 `UIOpacity`，自动管理启停订阅；场景 `_path` 可直接序列化，动态模板可留空，再使用对应类型的 `setStaticPath/setDynamicPath` 设置。
 
 ## 验证建议
 
 - 改 `Thor/UIKiller`：验证 `_` 节点、`$` 节点、Button、EditBox、嵌套 Thor、返回 `false` 的触摸穿透；改绑定导出时同时运行 `test/thor-bind-exporter.test.ts` 和 `test/thor-direct-bound-fields-static.test.ts`。
 - 改 `UIManager/UIPopup`：运行根仓库 `tests/render/ui-manager-prefabs.test.js`，覆盖真实 `showPopup/preloadPopup`、三种缓存模式、加载失败重试、挂起/等待期间取消及延迟销毁引用；Cocos 预览补充空白关闭和动画。
 - 改 MVVM：验证 `VM.add/remove`、路径监听、`VMParent` 的 `*` 替换、Label 模板、controller 写回。
-- 改红点：验证静态路径、动态路径、父级求和、动态节点归零清理。
+- 改红点：运行框架根目录 `node --test .tests/red-dot.test.cjs`，宿主另外确认纹理、层级及启停表现。

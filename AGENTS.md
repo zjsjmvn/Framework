@@ -119,12 +119,11 @@
 ## Red Dot
 
 - 红点路径用 `_` 分隔，例如 `EquipmentBtn_WeaponSlot`。
-- `RedDotManager` 使用树形结构统计 value；父节点 value 等于子节点 value 之和。
-- 只有叶子节点允许直接 `changeValue`，不要直接改非叶节点值。
-- `RedDotComponent` 通过 `UIOpacity` 控制显示，节点必须有 `UIOpacity`。
-- 静态节点用 `setStaticPath`，动态列表/背包物品等用 `setDynamicPath`。
-- 动态节点 value 归零时会被 `RedDotManager.clean` 删除以节约内存。
-- `RedDotComponent.onDestroy` 会移除监听；手动绑定监听时也要考虑解绑。
+- `RedDotManager.instance` 共用纯逻辑 `RedDotTree`；只修改叶值，父级按差量聚合。输入、订阅、批次、动态清理和会话语义见 [红点协议](core/ui/red-dot/readme.md)。
+- 多项业务变化用同步 `batch()` 合并通知；业务成功保存后更新红点，规则仍由业务模块维护。
+- 使用 `subscribe()` 返回的独立解绑函数；它立即回放当前值（含零），同一路径允许多个订阅。`reset()` 归零保留订阅，`clear()` 完整释放会话。
+- `RedDotComponent` 依赖静态 `UIOpacity`，启用时自动订阅非空 `_path`，禁用或销毁时独立解绑；模板空路径保持隐藏。静态节点用 `setStaticPath`，自动回收的动态类型用 `setDynamicPath`。
+- 修改红点后运行 `node --test .tests/red-dot.test.cjs`；红点脚本 `.meta` 固定入库，保持场景组件身份。
 
 ## Guide / Guide Next
 

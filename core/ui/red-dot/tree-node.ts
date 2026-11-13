@@ -1,137 +1,54 @@
+import type RedDotTree from './red-dot-tree';
 
-import { error } from 'cc';
-import RedDotManager from './red-dot-manager';
-
-
-
-/**
- * @description 
- *              RedDotManager会根据节点的类型进行删除。比如动态节点不需要展示红点时，会将动态部分删除，以节约内存。
- *              而静态部分是经常变化的，不需要删除，否则会频繁删除增加。
- * @export
- * @enum {number}
- */
 export enum RedDotNodeType {
-    Static, // 静态节点，比如打开背包的按钮。打开装备界面的按钮。这些不会变化
-    Dynamic,   // 动态节点，比如背包内的物品，这些都是会变化的，不会一直存在，动态节点的特点是多。
+    Static,
+    Dynamic,
 }
+
+/** 红点树的只读节点；修改值统一经过所属树，保证祖先与通知一致。 */
 export default class TreeNode {
-    private _childrenMap: Map<string, TreeNode> = new Map();
-    public get childrenMap() {
-        return this._childrenMap;
-    }
-    private onValueChangeCallback: Function = null;
-    public name: string = ''
-    public _fullPath: string = ''
-    public nodeType: RedDotNodeType;
-    get fullPath() {
-        if (!!!this._fullPath) {
-            if (this.parent == null || this.parent == RedDotManager.instance.root) {
-                this._fullPath = this.name;
-            }
-            else {
-                this._fullPath = this.parent.fullPath + RedDotManager.instance.splitChar + this.name;
-            }
-        }
-        return this._fullPath;
+    private readonly children = new Map<string, TreeNode>();
+    private currentValue = 0;
+    private parentNode: TreeNode | null;
+
+    constructor(
+        public readonly name: string,
+        public readonly fullPath: string = name,
+        parent: TreeNode | null = null,
+        public readonly nodeType: RedDotNodeType = RedDotNodeType.Static,
+        private readonly owner?: RedDotTree,
+    ) {
+        this.parentNode = parent;
     }
 
-    public value: number = 0
-    public parent: TreeNode = null;
-    constructor(name: string, fullPath?: string, parent?: TreeNode, nodeType: RedDotNodeType = RedDotNodeType.Static) {
-        this.name = name;
-        this.value = 0;
-        this.nodeType = nodeType;
-        this.onValueChangeCallback = null;
-        if (parent) {
-            this.parent = parent;
-        }
+    public get value(): number { return this.currentValue; }
+    public get parent(): TreeNode | null { return this.parentNode; }
+    public get childrenMap(): ReadonlyMap<string, TreeNode> { return this.children; }
+
+    public getChildByName(name: string): TreeNode | undefined { return this.children.get(name); }
+
+    public updateValue(value?: number): void {
+        if (value === undefined) return;
+        if (!this.owner) throw new Error('独立节点不能修改红点值。');
+        this.owner.changeValue(this.fullPath, value);
     }
 
-    public setListener(callback) {
-        this.onValueChangeCallback = callback;
+    public addValue(value: number): void {
+        if (!this.owner) throw new Error('独立节点不能修改红点值。');
+        this.owner.addValue(this.fullPath, value);
     }
 
-    public getListener() {
-        return this.onValueChangeCallback;
+    /** @internal 仅由所属红点树维护节点与索引。 */
+    public setValueFromTree(value: number): void { this.currentValue = value; }
+    /** @internal */
+    public attachFromTree(node: TreeNode): void { this.children.set(node.name, node); }
+    /** @internal */
+    public detachFromTree(): void {
+        this.parentNode?.children.delete(this.name);
+        this.parentNode = null;
     }
+    /** @internal */
+    public clearChildrenFromTree(): void { this.children.clear(); }
 
-    public removeListener() {
-        this.onValueChangeCallback = null;
-    }
-
-    public removeAllListener() {
-        this.onValueChangeCallback = null;
-    }
-
-    public updateValue(newValue?) {
-        if (newValue !== undefined && newValue !== null) {
-            if (this._childrenMap != null && this._childrenMap.size != 0) {
-                error("不允许直接改变非叶子节点的值：" + this.fullPath);
-            }
-
-        } else {
-            newValue = 0;
-            if (this._childrenMap != null && this._childrenMap.size != 0) {
-                this._childrenMap.forEach((value, key) => {
-                    newValue += value.value;
-                })
-            }
-        }
-        if (this.value == newValue) {
-            return;
-        }
-        this.value = newValue > 0 ? newValue : 0;
-        this.onValueChangeCallback && this.onValueChangeCallback(newValue);
-        this.parent && this.parent.updateValue();
-        if (this.value == 0 && this.nodeType == RedDotNodeType.Dynamic) {
-            RedDotManager.instance.clean(this.fullPath);
-        }
-    }
-
-    public addValue(value: number) {
-        this.updateValue(value + this.value)
-    }
-
-    public getChildByName(key: string) {
-        let child = this._childrenMap.get(key);
-        return child;
-    }
-
-
-    public addChild(node: TreeNode, name) {
-        if (this._childrenMap.has(name)) {
-            error("子节点" + name + "添加失败，不允许重复添加：");
-        } else {
-            this._childrenMap.set(name, node);
-        }
-    }
-
-    public removeFromParent() {
-        this.parent?.removeChild(this.name);
-    }
-
-    public removeChild(key: string) {
-        if (this._childrenMap == null || this._childrenMap.size == 0) {
-            return false;
-        }
-        let child = this.getChildByName(key);
-        if (child != null) {
-            this._childrenMap.delete(key);
-            child.parent = null;
-            this.updateValue();
-            return true;
-        }
-        return false;
-    }
-
-    public toString() {
-        return this.fullPath;
-    }
-
-    private internalChangeValue(newValue) {
-
-    }
+    public toString(): string { return this.fullPath; }
 }
-
-

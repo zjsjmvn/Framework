@@ -3,7 +3,6 @@ import { assetManager } from 'cc';
 import { ImageAsset } from 'cc';
 import { SpriteFrame } from 'cc';
 import { _decorator, Component, Node, view, director, Size, log, UITransform, screen, v3, math, isValid } from 'cc';
-import { promises } from 'original-fs';
 export enum WeChatAuthScope {
     userInfo,
     writePhotosAlbum

@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
-const ts = require('typescript');
+// 优先使用框架独立依赖，也允许由宿主根 node_modules 提供工具链。
+const ts = require('node:module').createRequire(path.resolve(__dirname, '../.tools/package.json'))('typescript');
 
 // 只在测试中转译源码；纯树无需 Cocos，组件使用最小生命周期替身。
 const directory = path.resolve(__dirname, '../core/ui/red-dot');

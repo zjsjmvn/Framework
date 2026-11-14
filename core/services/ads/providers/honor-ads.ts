@@ -1,7 +1,6 @@
 import { ShowRewardVideoCallBackMsg, InterstitialAdBundle, BannerAdBundle, RewardVideoBundle, AdsManager, ShowInterstitialAdCallBackMsg, RewardVideoConfig, InterstitialConfig, BannerConfig, GeZiAdBundle, GeZiAdConfig } from '../ads-manager';
 import { error, log, screen, view } from 'cc';
 import { IAdProvider } from './iad-provider';
-import { load } from '../../../../../../../extensions/build-extension/@types/packages/builder/@types/public/build-plugin';
 /**
  * 激励广告播放失败代码翻译
  */

@@ -1,0 +1,11 @@
+{
+  "name": "build-extension",
+  "title": "应用构建环境",
+  "package_version": 2,
+  "version": "1.0.0",
+  "editor": ">=3.8.0",
+  "description": "向构建产物注入广告、服务器和调试工具开关。",
+  "contributions": {
+    "builder": "./dist/builder.js"
+  }
+}

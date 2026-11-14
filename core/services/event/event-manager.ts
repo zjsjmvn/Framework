@@ -1,5 +1,5 @@
 import { error, log, warn } from 'cc';
-import { singleton } from '../../utils/decorator/singleton';
+import { singleton } from '../../utils/decorator/Singleton';
 import { Component } from 'cc';
 import { Node } from 'cc';
 

@@ -1,4 +1,4 @@
-import { IShareProvider } from './IShareProvider';
+import { IShareProvider } from './i-share-provider';
 export default class QQShareProvider implements IShareProvider {
 
     private defaultShareTitle: string = null;

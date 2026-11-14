@@ -76,6 +76,7 @@
 - 改组件池：验证 add/remove/destroy 后组件字段被重置，且外部组件不会被错误回收。
 - 改 matcher/group：验证实体增删组件后 `query`、`entityEnter`、`entityRemove` 的结果，并覆盖 matcher 索引去重、等价 matcher group 复用和已有实体扫描。
 - 改系统执行：验证 `firstUpdate`、`entityRemove`、`entityEnter`、`update` 顺序，以及 `ReactiveSystem` 的 added/removed/ensure/exclude 行为。
-- 需要和旧 Entitas 做行为或性能对比时，运行根项目 `npm run test:ecs:compare`；该脚本会以 `--transpile-only` 加载旧 Entitas，不属于默认严格测试入口。
+- 需要和旧 Entitas 做行为或性能对比时，由宿主显式提供对比基准；历史 Entitas 对比不属于独立公共框架交付物。
 - 改 `ECS.clear()`：验证实体、group、广播监听都被清理，后续重新创建系统仍可工作。
-- 改 `NumericComponent`：用脚本覆盖基础值、加值、百分比和 reset。
+- 改 `NumericComponent`：用脚本覆盖基础值、加值、百分比和 reset；该模块保持纯 TypeScript，诊断使用标准 console，不导入 Cocos。
+- 框架 `.tools` 下运行 `npm test`，ECS 核心、MOBA 场景与数值测试保存在 `.tools/tests/`，直接通过 `runtime` 公共入口消费。

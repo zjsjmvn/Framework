@@ -68,7 +68,7 @@ import { GuideFlowConfig, GuideService, GuideStepKind, GuideTargetMissPolicy } f
 - 自定义锚点注册表可实现 `waitFor` 的可选第三参数 `IGuideWaitCancellation`，取消时只清理本次等待并返回 `null`，不能清空其它业务锚点或等待者；旧两参数实现仍可用，但其内部资源须由实现自己清理。
 - 排查流程时临时打开 `GuideFlowConfig.debug`，能看到启动、恢复、等待目标、步骤完成和停止日志。
 - `GuideService` 只负责启动和遮罩默认值，不要把业务选择逻辑塞进来。
-- `guide-flow-utils.ts` 和 `guide-start-decision.ts` 这类纯工具优先写成无场景依赖的小函数，便于根目录 `test/` 下的 Node 测试直接测。
+- `guide-flow-utils.ts` 和 `guide-start-decision.ts` 这类纯工具优先写成无场景依赖的小函数，便于框架 `.tools/tests/` 下的 Node 测试直接验证。
 
 测试引导建议：
 

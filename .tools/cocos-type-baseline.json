@@ -1,0 +1,321 @@
+{
+  "version": 1,
+  "description": "已确认的历史框架诊断；仅用于阻止新增错误，不代表完整类型检查通过。",
+  "creatorVersion": "3.8.8",
+  "compiler": {
+    "typescript": "5.9.3",
+    "target": "ES2020",
+    "lib": [
+      "ES2020",
+      "DOM"
+    ],
+    "strict": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noCheck": false
+  },
+  "note": "缺少平台 SDK 与全局扩展声明的诊断也如实保留；不注入 any 声明压制它们。升级工具链或修复历史问题后须重新审阅基线。",
+  "diagnostics": [
+    {
+      "file": "core/extensions/string/format.ts",
+      "code": 2339,
+      "message": "Property 'format' does not exist on type 'Date'.",
+      "firstLine": 271,
+      "count": 1
+    },
+    {
+      "file": "core/extensions/string/format.ts",
+      "code": 2339,
+      "message": "Property 'format' does not exist on type 'String'.",
+      "firstLine": 1,
+      "count": 1
+    },
+    {
+      "file": "core/extensions/string/format.ts",
+      "code": 2345,
+      "message": "Argument of type 'string | 6' is not assignable to parameter of type 'number'.\n  Type 'string' is not assignable to type 'number'.",
+      "firstLine": 121,
+      "count": 1
+    },
+    {
+      "file": "core/extensions/string/format.ts",
+      "code": 2345,
+      "message": "Argument of type 'string' is not assignable to parameter of type 'number'.",
+      "firstLine": 130,
+      "count": 3
+    },
+    {
+      "file": "core/extensions/string/format.ts",
+      "code": 2362,
+      "message": "The left-hand side of an arithmetic operation must be of type 'any', 'number', 'bigint' or an enum type.",
+      "firstLine": 90,
+      "count": 6
+    },
+    {
+      "file": "core/game-context.ts",
+      "code": 2339,
+      "message": "Property 'GameContext' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 58,
+      "count": 1
+    },
+    {
+      "file": "core/guide/guide-view.ts",
+      "code": 2345,
+      "message": "Argument of type 'Vec2' is not assignable to parameter of type 'Vec3'.\n  Type 'Vec2' is missing the following properties from type 'Vec3': z, equals3f, strictEquals3f, add3f, and 4 more.",
+      "firstLine": 57,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/bytedance-ads.ts",
+      "code": 2304,
+      "message": "Cannot find name 'tt'.",
+      "firstLine": 75,
+      "count": 3
+    },
+    {
+      "file": "core/services/ads/providers/bytedance-ads.ts",
+      "code": 2339,
+      "message": "Property 'tt' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 134,
+      "count": 9
+    },
+    {
+      "file": "core/services/ads/providers/honor-ads.ts",
+      "code": 2304,
+      "message": "Cannot find name 'qg'.",
+      "firstLine": 113,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/honor-ads.ts",
+      "code": 2322,
+      "message": "Type '{ width?: number; height?: number; left: number; top: number; fixed?: boolean; }' is not assignable to type '{ width: number; height?: number; left: number; top: number; }'.\n  Property 'width' is optional in type '{ width?: number; height?: number; left: number; top: number; fixed?: boolean; }' but required in type '{ width: number; height?: number; left: number; top: number; }'.",
+      "firstLine": 337,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/honor-ads.ts",
+      "code": 2339,
+      "message": "Property 'qg' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 108,
+      "count": 10
+    },
+    {
+      "file": "core/services/ads/providers/vivo-ads.ts",
+      "code": 2416,
+      "message": "Property 'showBanner' in type 'VivoAds' is not assignable to the same property in base type 'IAdProvider'.\n  Type '(style: any, posName: string) => Promise<boolean>' is not assignable to type '(posName: string) => Promise<boolean>'.\n    Target signature provides too few arguments. Expected 2 or more, but got 1.",
+      "firstLine": 296,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/vivo-ads.ts",
+      "code": 2416,
+      "message": "Property 'showInterstitial' in type 'VivoAds' is not assignable to the same property in base type 'IAdProvider'.\n  Type '(posName: string) => Promise<boolean>' is not assignable to type '(posName: string) => Promise<ShowInterstitialAdCallBackMsg>'.\n    Type 'Promise<boolean>' is not assignable to type 'Promise<ShowInterstitialAdCallBackMsg>'.\n      Type 'boolean' is not assignable to type 'ShowInterstitialAdCallBackMsg'.",
+      "firstLine": 113,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/wechat-ads.ts",
+      "code": 2304,
+      "message": "Cannot find name 'wx'.",
+      "firstLine": 113,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/wechat-ads.ts",
+      "code": 2322,
+      "message": "Type '{ width?: number; height?: number; left: number; top: number; fixed?: boolean; }' is not assignable to type '{ width: number; height?: number; left: number; top: number; }'.\n  Property 'width' is optional in type '{ width?: number; height?: number; left: number; top: number; fixed?: boolean; }' but required in type '{ width: number; height?: number; left: number; top: number; }'.",
+      "firstLine": 338,
+      "count": 1
+    },
+    {
+      "file": "core/services/ads/providers/wechat-ads.ts",
+      "code": 2339,
+      "message": "Property 'wx' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 108,
+      "count": 11
+    },
+    {
+      "file": "core/services/i-service.ts",
+      "code": 2339,
+      "message": "Property 'serviceName' does not exist on type 'new (param?: any) => any'.",
+      "firstLine": 20,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/google/google-platform.ts",
+      "code": 2503,
+      "message": "Cannot find namespace 'NodeJS'.",
+      "firstLine": 152,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/qg/qg-platform.ts",
+      "code": 2304,
+      "message": "Cannot find name 'qg'.",
+      "firstLine": 6,
+      "count": 2
+    },
+    {
+      "file": "core/services/platforms/tt/tt-decorators.ts",
+      "code": 2304,
+      "message": "Cannot find name 'tt'.",
+      "firstLine": 8,
+      "count": 2
+    },
+    {
+      "file": "core/services/platforms/tt/tt-platform.ts",
+      "code": 2304,
+      "message": "Cannot find name 'canvas'.",
+      "firstLine": 498,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/tt/tt-platform.ts",
+      "code": 2304,
+      "message": "Cannot find name 'tt'.",
+      "firstLine": 33,
+      "count": 34
+    },
+    {
+      "file": "core/services/platforms/tt/tt-platform.ts",
+      "code": 2339,
+      "message": "Property 'screenX' does not exist on type 'never'.",
+      "firstLine": 71,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/tt/tt-platform.ts",
+      "code": 2339,
+      "message": "Property 'screenY' does not exist on type 'never'.",
+      "firstLine": 71,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/tt/tt-platform.ts",
+      "code": 2872,
+      "message": "This kind of expression is always truthy.",
+      "firstLine": 200,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/wx/wx-platform.ts",
+      "code": 2304,
+      "message": "Cannot find name 'canvas'.",
+      "firstLine": 372,
+      "count": 1
+    },
+    {
+      "file": "core/services/platforms/wx/wx-platform.ts",
+      "code": 2304,
+      "message": "Cannot find name 'wx'.",
+      "firstLine": 22,
+      "count": 16
+    },
+    {
+      "file": "core/services/platforms/wx/wx-platform.ts",
+      "code": 2339,
+      "message": "Property 'wx' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 360,
+      "count": 2
+    },
+    {
+      "file": "core/services/share/providers/qq-share-provider.ts",
+      "code": 2304,
+      "message": "Cannot find name 'assetManager'.",
+      "firstLine": 17,
+      "count": 4
+    },
+    {
+      "file": "core/services/share/providers/qq-share-provider.ts",
+      "code": 2304,
+      "message": "Cannot find name 'url'.",
+      "firstLine": 16,
+      "count": 2
+    },
+    {
+      "file": "core/services/share/providers/qq-share-provider.ts",
+      "code": 2339,
+      "message": "Property 'qq' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 9,
+      "count": 4
+    },
+    {
+      "file": "core/ui/ui-framework/ui-popup.ts",
+      "code": 2339,
+      "message": "Property '_touchListener' does not exist on type 'Node'.",
+      "firstLine": 161,
+      "count": 1
+    },
+    {
+      "file": "core/ui/ui-framework/ui-popup.ts",
+      "code": 2740,
+      "message": "Type 'Asset' is missing the following properties from type 'ImageAsset': data, width, height, format, and 3 more.",
+      "firstLine": 97,
+      "count": 1
+    },
+    {
+      "file": "core/ui/ui-killer/thor.ts",
+      "code": 2339,
+      "message": "Property 'Thor' does not exist on type 'Window & typeof globalThis'.",
+      "firstLine": 86,
+      "count": 1
+    },
+    {
+      "file": "core/utils/editor-util.ts",
+      "code": 2552,
+      "message": "Cannot find name 'Editor'. Did you mean 'EDITOR'?",
+      "firstLine": 19,
+      "count": 1
+    },
+    {
+      "file": "core/utils/node-util.ts",
+      "code": 2551,
+      "message": "Property '_zIndex' does not exist on type 'Node'. Did you mean 'zIndex'?",
+      "firstLine": 125,
+      "count": 2
+    },
+    {
+      "file": "core/utils/rounded-sprite/GPRoundBoxAssembler.ts",
+      "code": 2339,
+      "message": "Property 'GetIndexBuffer' does not exist on type 'IAssembler'.",
+      "firstLine": 49,
+      "count": 2
+    },
+    {
+      "file": "core/utils/rounded-sprite/GPRoundBoxAssembler.ts",
+      "code": 2353,
+      "message": "Object literal may only specify known properties, and 'GetIndexBuffer' does not exist in type 'IAssembler'.",
+      "firstLine": 7,
+      "count": 1
+    },
+    {
+      "file": "core/utils/rounded-sprite/GPRoundBoxSprite.ts",
+      "code": 2740,
+      "message": "Type 'BaseRenderData' is missing the following properties from type 'RenderData': dataLength, data, _vertDirty, vertDirty, and 26 more.",
+      "firstLine": 271,
+      "count": 1
+    },
+    {
+      "file": "core/utils/time-util.ts",
+      "code": 2322,
+      "message": "Type 'string' is not assignable to type 'number'.",
+      "firstLine": 28,
+      "count": 3
+    },
+    {
+      "file": "core/utils/tween/tween-util.ts",
+      "code": 1016,
+      "message": "A required parameter cannot follow an optional parameter.",
+      "firstLine": 103,
+      "count": 2
+    },
+    {
+      "file": "core/utils/tween/tween-util.ts",
+      "code": 2345,
+      "message": "Argument of type 'Function' is not assignable to parameter of type '_cocos_tween_actions_action_instant__CallFuncCallback<Node, unknown>'.\n  Type 'Function' provides no match for the signature '(target?: Node, data?: unknown): void'.",
+      "firstLine": 22,
+      "count": 6
+    }
+  ]
+}

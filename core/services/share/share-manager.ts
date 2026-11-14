@@ -1,4 +1,4 @@
-import { IShareProvider } from './Provider/IShareProvider';
+import { IShareProvider } from './providers/i-share-provider';
 export class ShareManager {
     /**
      * @description 单例

@@ -86,7 +86,7 @@
 
 ## 验证建议
 
-- 改 `Thor/UIKiller`：验证 `_` 节点、`$` 节点、Button、EditBox、嵌套 Thor、返回 `false` 的触摸穿透；改绑定导出时同时运行 `test/thor-bind-exporter.test.ts` 和 `test/thor-direct-bound-fields-static.test.ts`。
-- 改 `UIManager/UIPopup`：运行根仓库 `tests/render/ui-manager-prefabs.test.js`，覆盖真实 `showPopup/preloadPopup`、三种缓存模式、加载失败重试、挂起/等待期间取消及延迟销毁引用；Cocos 预览补充空白关闭和动画。
+- 改 `Thor/UIKiller`：验证 `_` 节点、`$` 节点、Button、EditBox、嵌套 Thor、返回 `false` 的触摸穿透；改绑定导出时同时运行框架 `.tools` 的 `npm test`，再检查宿主场景中的真实绑定。
+- 改 `UIManager/UIPopup`：在宿主验证真实 `showPopup/preloadPopup`、三种缓存模式、加载失败重试、挂起/等待期间取消、延迟销毁引用、空白关闭和动画；独立框架测试不代替交互验收。
 - 改 MVVM：验证 `VM.add/remove`、路径监听、`VMParent` 的 `*` 替换、Label 模板、controller 写回。
 - 改红点：运行框架根目录 `node --test .tests/red-dot.test.cjs`，宿主另外确认纹理、层级及启停表现。

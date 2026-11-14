@@ -5,10 +5,8 @@ import BasePlatform from '../base-platform';
 import { ViewModel } from '../../../ui/mvvm/view-model';
 import { screen } from 'cc';
 import { math } from 'cc';
-import { Widget } from '../../../../../../../extensions/plugin-import-2x/creator/components/Widget';
 import WXPlatform from '../wx/wx-platform';
 import { Node } from 'cc';
-import { REPLCommand } from 'repl';
 
 export default class TTPlatform extends BasePlatform {
 

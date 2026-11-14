@@ -1,4 +1,3 @@
-import { error, warn } from 'cc';
 
 
 export enum NumericType {
@@ -20,7 +19,7 @@ export class NumericComponent {
 
     public addByKey(key: NumericType, value: number) {
         if (key === NumericType.Base || key === NumericType.Final) {
-            error(`NumericType.Base and NumericType.Final 不允许直接加`);
+            console.error(`NumericType.Base and NumericType.Final 不允许直接加`);
         }
         let oldValue = this.getByKey(key);
         let newValue = oldValue + value;
@@ -42,7 +41,7 @@ export class NumericComponent {
         if (type == NumericType.BaseAddPercent || type == NumericType.FinalAddPercent) {
             if (value <= -100) {
                 // value低于-100后base会计算出负值。
-                warn(`NumericComponent: setByKey ${NumericType[type]} is less than -100`);
+                console.warn(`NumericComponent: setByKey ${NumericType[type]} is less than -100`);
             }
         }
         if (value === this.getByKey(type)) {

@@ -1,8 +1,13 @@
 # framework 目录开发约定
 
-本文件只约束 `assets/game/scripts/framework/` 目录。这里是主项目共享框架层，不是具体玩法层。修改这里的代码前，先确认影响范围；任何框架 API、节点绑定规则、UI 生命周期、资源加载、广告平台适配或 ECS 行为的变化，都可能影响多个业务模块、编辑器视图、弹窗和运行时 UI。
+本文件只约束 `assets/game/scripts/framework/` 目录。这里是独立维护的 Cocos 共享框架仓库，通过 Git 子模块接入宿主项目。修改这里的代码前，先确认影响范围；任何框架 API、节点绑定规则、UI 生命周期、资源加载、广告平台适配或 ECS 行为的变化，都可能影响多个业务模块、编辑器视图、弹窗和运行时 UI。
 
 ## 目录定位
+
+- `runtime/index.ts`：不依赖 Cocos 的公共入口，导出 ECS、纯数值、确定性随机、红点树与构建环境契约。
+- `cocos/index.ts`：Cocos 常用能力入口，平台 provider 由宿主按需导入。
+- `.tools/`：独立依赖、Node 测试、依赖检查、Thor 导出与构建扩展；该隐藏目录不作为运行时资源，宿主 TypeScript 配置须明确排除。
+- `.tests/`：保留的红点 Node 回归，由统一验证入口执行。
 
 - `core/`：项目自有框架代码，包括服务、UI、MVVM、引导、工具、技能抽象等。
 - `libs/`：底层库和第三方依赖封装，包括 ECS、http、encrypt、reflect、async；涉及 `libs/ecs/` 时继续阅读 `libs/ecs/AGENTS.md`。
@@ -20,7 +25,8 @@
 - framework 层不要依赖 `assets/game/scripts/game/` 下的具体业务、具体关卡、具体场景节点或具体 prefab 名。
 - 保持 API 向后兼容。确实要改公开行为时，同步更新调用方、根目录 `AGENTS.md`、本文件和相关测试。
 - 不要为了单个玩法问题在 framework 层加入只服务局部业务的特殊判断。
-- 不要随意移动 Cocos 资源文件；新增、移动或删除资源时必须保留并同步对应 `.meta`。
+- Cocos 资源和目录的 `.meta` 全部与源码一同入库；新增、移动或删除时必须同步，已有 UUID 不重建。
+- 运行时源码只能依赖框架内部源码以及 `cc`、`cc/env`；`runtime/index.ts` 的传递依赖不得触及 Cocos、Node、宿主应用或平台 SDK。独立 Node 依赖安装到 `.tools/node_modules`，宿主也可由资产目录外的根 `node_modules` 统一提供。
 - 不要修改 `library/`、`temp/`、`build/` 等 Cocos 缓存/输出目录。
 - 不要把一次性调试代码、测试按钮、测试日志长期留在框架基础设施里。
 - 修改底层工具、原型扩展、UI 绑定、ECS、事件总线、资源释放、广告平台适配时，要优先评估全项目调用面。
@@ -212,19 +218,20 @@
 ## 修改建议与验证
 
 - 改 `ui-killer`、`Thor`、`ExtendCCComponent`：优先运行编辑器/弹窗/Thor 自动绑定相关轻量测试，并在 Cocos 预览中点按 `_` 节点、Button、EditBox 和嵌套 Thor 节点。
-- 改 `UIManager/UIPopup`：运行根仓库 `tests/render/ui-manager-prefabs.test.js` 验证实际弹窗加载、生命周期、三种缓存模式、排队、挂起恢复、取消和延迟销毁引用；再用 Cocos 预览检查空白关闭与动画。
+- 改 `UIManager/UIPopup`：验证实际弹窗加载、生命周期、三种缓存模式、排队、挂起恢复、取消和延迟销毁引用；在宿主 Cocos 预览检查空白关闭与动画，独立测试通过不代表已覆盖这些交互。
 - 改 `MVVM`：验证 `VM.add/remove`、路径监听、`VMParent` 的 `*` 替换、Label 模板和 controller 双向写回。
 - 改 `ECS`：验证组件注册、添加/删除/回收、group 查询、entityEnter/entityRemove、RootSystem 执行顺序。
-- 改 `resLoader/ImageUtil`：验证 bundle 资源加载、目录加载、释放、重复加载和运行时图片显示；根仓库 `tests/render/res-loader.test.js` 覆盖旧重载、失败重试及跨包/类型请求隔离。
-- 改 `AudioManager`：运行根仓库 `tests/render/count-rice-sound-session.test.js`，覆盖会话取消、命名通道、预热共享和引用释放；再用真实 Cocos 预览检查原生音频加载。
+- 改 `resLoader/ImageUtil`：在宿主验证 bundle、目录加载、失败重试、包与类型隔离、资源释放和运行时图片显示。
+- 改 `AudioManager`：验证会话取消、命名通道、预热共享和引用释放；用真实 Cocos 预览检查原生音频加载。
 - 改 `EventManager`：验证重复监听、解绑、tag 解绑、节点销毁自动解绑和回调中移除监听。
 - 改 `guide-next`：同时遵守 `core/guide-next/AGENTS.md` 的验证清单。
 - 改广告/平台：至少在对应平台 mock 或真机环境验证广告加载、展示、关闭、失败、重复调用和 fallback。
-- 根项目全量 TypeScript 检查可能受 Cocos/扩展声明影响，不一定干净；框架纯逻辑改动应尽量补充或运行轻量脚本测试。
+- 框架目录内执行 `npm --prefix .tools ci`、`npm --prefix .tools test`；统一入口覆盖依赖闭包、源码转译、纯逻辑严格类型检查、ECS、数值、红点、引导及工具回归。命令行也可先进入 `.tools` 再执行 `npm ci` 和 `npm test`。
+- 完整 Cocos 源码仍有历史类型问题；纯逻辑类型检查通过不等于完整 Cocos 源码检查通过。Creator 声明就绪后用 `.tools/check-cocos-types.cjs --project-root <宿主目录>` 对照明确基线；变更工具链或维护基线前阅读 [.tools/类型检查.md](.tools/类型检查.md)，不得自动更新记录掩盖新增错误。Cocos 交互和平台能力由宿主预览或真机验证。
 
 ## 不要做的事
 
-- 不要在 framework 层写具体游戏关卡、猪、箭头盒、颜色配置等业务规则。
+- 不要在 framework 层写具体玩法、关卡、物品或策划规则。
 - 不要为修单个界面临时改变 `Thor`/`UIKiller` 的全局绑定规则。
 - 不要改 vendored 第三方库来绕过上层封装问题。
 - 不要新增全局原型扩展，除非确实是全项目约定，并同步说明和验证。

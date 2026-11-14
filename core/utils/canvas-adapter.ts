@@ -8,7 +8,6 @@
 
 import { ResolutionPolicy } from 'cc';
 import { _decorator, Component, view, Enum } from 'cc';
-import { copyFileSync } from 'fs';
 const { ccclass, property } = _decorator;
 
 

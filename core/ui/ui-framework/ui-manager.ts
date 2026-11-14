@@ -1,5 +1,5 @@
 import { Prefab, director, error, instantiate, js, resources, Node, isValid, AssetManager, Vec3, Color } from 'cc';
-import { singleton } from '../../utils/decorator/singleton';
+import { singleton } from '../../utils/decorator/Singleton';
 import UIBase from './ui-base';
 import UIPopup from './ui-popup';
 import UITips from './ui-tips';

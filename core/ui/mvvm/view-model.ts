@@ -1,5 +1,5 @@
 import { director } from 'cc';
-import { Observer } from './observer';
+import { Observer } from './Observer';
 
 export const VM_EMIT_HEAD = 'VC:';
 

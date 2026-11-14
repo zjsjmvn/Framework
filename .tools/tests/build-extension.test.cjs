@@ -1,0 +1,96 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+const ts = require("typescript");
+
+const frameworkRoot = path.resolve(__dirname, "../..");
+const sourceRoot = path.resolve(__dirname, "../build-extension/source");
+const modules = new Map();
+function loadTypeScript(filename) {
+    const absolute = path.resolve(filename);
+    if (modules.has(absolute)) return modules.get(absolute);
+    const result = { exports: {} };
+    modules.set(absolute, result.exports);
+    const transformed = ts.transpileModule(fs.readFileSync(absolute, "utf8"), {
+        fileName: absolute, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    });
+    vm.runInNewContext(transformed.outputText, {
+        module: result, exports: result.exports, console,
+        require: specifier => specifier.startsWith(".") ? loadTypeScript(path.resolve(path.dirname(absolute), specifier + ".ts")) : require(specifier),
+    }, { filename: absolute });
+    return result.exports;
+}
+
+const writer = loadTypeScript(path.join(sourceRoot, "build-env-writer.ts"));
+const hooks = loadTypeScript(path.join(sourceRoot, "hooks.ts"));
+const env = { useProductAds: true, useProductServer: false, useDebugTool: true };
+function temporary(callback) {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "cocos-build-含空格 "));
+    try { return callback(directory); }
+    finally { fs.rmSync(directory, { recursive: true, force: true }); }
+}
+
+test("小游戏入口重复注入一次并保留原代码", () => temporary(directory => {
+    const entry = path.join(directory, "game.js");
+    fs.writeFileSync(entry, "require('./build-env');\r\nloadEngine();\r\nrequire('./build-env');\r\n");
+    writer.writeBuildEnvToBuildOutput(directory, env);
+    writer.writeBuildEnvToBuildOutput(directory, env);
+    const source = fs.readFileSync(entry, "utf8");
+    assert.equal((source.match(/^require\('\.\/build-env'\);$/gm) || []).length, 1);
+    assert.match(source, /loadEngine\(\);/);
+    assert.ok(source.startsWith("require('./build-env');\r\n"));
+    const context = { console };
+    vm.runInNewContext(fs.readFileSync(path.join(directory, "build-env.js"), "utf8"), context);
+    assert.equal(JSON.stringify(context.__APP_BUILD_ENV__), JSON.stringify(env));
+}));
+
+test("网页入口重复注入一次，缺少 head 时仍可加载环境", () => {
+    for (const html of ["<html><head></head><body>内容</body></html>", "<body>内容</body>"]) temporary(directory => {
+        const entry = path.join(directory, "index.html");
+        fs.writeFileSync(entry, html);
+        writer.writeBuildEnvToBuildOutput(directory, env);
+        writer.writeBuildEnvToBuildOutput(directory, env);
+        const source = fs.readFileSync(entry, "utf8");
+        assert.equal(source.split('<script src="./build-env.js"></script>').length - 1, 1);
+        assert.match(source, /内容/);
+    });
+});
+
+test("无输出入口时失败，不生成孤立环境文件", () => temporary(directory => {
+    assert.throws(() => writer.writeBuildEnvToBuildOutput(directory, env), /game\.js|index\.html/);
+    assert.equal(fs.existsSync(path.join(directory, "build-env.js")), false);
+}));
+
+test("构建钩子注入所选配置，默认开发环境，无额外确认交互", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "cocos-build-hook-"));
+    try {
+        fs.writeFileSync(path.join(directory, "game.js"), "loadEngine();\n");
+        await hooks.onBeforeBuild({});
+        await hooks.onAfterBuild({}, { dest: directory });
+        const context = { console };
+        vm.runInNewContext(fs.readFileSync(path.join(directory, "build-env.js"), "utf8"), context);
+        assert.equal(JSON.stringify(context.__APP_BUILD_ENV__), JSON.stringify({ useProductAds: false, useProductServer: false, useDebugTool: true }));
+        const selected = { useProductAds: true, useProductServer: true, useDebugTool: false };
+        await hooks.onAfterBuild({ packages: { "build-extension": selected } }, { dest: directory });
+        vm.runInNewContext(fs.readFileSync(path.join(directory, "build-env.js"), "utf8"), context);
+        assert.equal(JSON.stringify(context.__APP_BUILD_ENV__), JSON.stringify(selected));
+        await assert.rejects(hooks.onAfterBuild({}, {}), /输出目录/);
+    } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("注入产物与纯运行时环境解析共用字段合同", () => {
+    const runtime = loadTypeScript(path.join(frameworkRoot, "runtime/app-build-env.ts"));
+    const context = { console };
+    vm.runInNewContext(writer.createBuildEnvScript(env), context);
+    const resolved = runtime.resolveAppBuildEnv({ defaultEnv: { useProductAds: false, useProductServer: false, useDebugTool: false }, injectedEnv: runtime.readInjectedBuildEnv(context) });
+    assert.equal(resolved.source, "injected");
+    assert.equal(JSON.stringify(resolved.env), JSON.stringify(env));
+    for (const value of [undefined, null, {}, { ...env, useProductAds: "true" }]) {
+        assert.equal(runtime.resolveAppBuildEnv({ defaultEnv: env, injectedEnv: value }).source, "default");
+    }
+});

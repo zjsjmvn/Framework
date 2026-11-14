@@ -1,0 +1,21 @@
+{
+  "name": "cocos-shared-framework-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "公共框架的独立验证、绑定导出与构建扩展工具",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node run-tests.cjs",
+    "check:boundaries": "node check-boundaries.cjs",
+    "check:runtime": "tsc -p tsconfig.runtime.json",
+    "export:thor-bind": "node thor/export-thor-bindings.js",
+    "check:cocos": "node check-cocos-types.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.9.3"
+  }
+}

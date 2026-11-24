@@ -43,4 +43,6 @@ npm test
 
 Creator 声明生成后，执行 `.tools/check-cocos-types.cjs --project-root <宿主目录>` 检查资产类型回归。它会如实报告历史框架诊断，并拒绝新增应用错误或基线外框架错误；完整类型检查和回归检查使用独立结果字段。固定选项、已知诊断与维护方式见 [Cocos 类型基线](.tools/类型检查.md)。
 
-Thor 离线绑定导出和构建扩展的接入方式由对应 `.tools` 子目录说明维护。触摸、弹窗动画、平台广告和原生音频仍需在 Creator 预览或对应真机验证。
+在宿主根目录运行 `node <框架目录>/.tools/thor/export-thor-bindings.js --asset <资源> --node <节点> --component <类名>` 可离线导出绑定。加 `--script <脚本> --check` 会按字段和类型检查声明，只读并在发现差异时返回非零退出码。将 `--check` 换成 `--write` 可重新生成已有 `uikiller` 区块。
+
+构建扩展的接入方式由对应 `.tools` 子目录说明维护。触摸、弹窗动画、平台广告和原生音频仍需在 Creator 预览或对应真机验证。

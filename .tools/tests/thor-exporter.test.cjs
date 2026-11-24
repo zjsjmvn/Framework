@@ -7,6 +7,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { spawnSync } = require("node:child_process");
 const { compressUuid, exportThorBindings, generateThorBindingRegion, replaceUikillerRegion } = require("../thor/thor-bind-exporter");
+const { compareThorBindingRegions } = require("../thor/thor-bind-schema");
 
 function createProject() {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "thor-bind-含空格 "));
@@ -83,4 +84,42 @@ test("CLI 从当前宿主工程工作目录导出，支持中文及空格路径"
         assert.match(result.stdout, /\$RootRuntimeName: RootView/);
         assert.equal(fs.readFileSync(project.script, "utf8").includes("public node: Node;"), true, "默认输出不能改写脚本");
     } finally { fs.rmSync(project.root, { recursive: true, force: true }); }
+});
+
+test("绑定校验比较字段结构，忽略排版及字段顺序", () => {
+    const region = body => `//#region uikiller\n${body}\n//#endregion\n`;
+    const expected = region("public node: Node & { Panel: Node & { $Label: Label } }; public _Ok: Node;");
+    const formatted = region("_Ok : Node;\n public node : { Panel : { $Label : Label } & Node } & Node;");
+    assert.deepEqual(compareThorBindingRegions(expected, formatted), []);
+    const changed = region("public node: Node & { Panel: Node & { $Label: Sprite } }; public _Old: Node;");
+    assert.deepEqual(compareThorBindingRegions(expected, changed).map(line => line.split("：")[0]), [
+        "+ _Ok", "- _Old", "~ node.Panel.$Label",
+    ]);
+    assert.throws(() => compareThorBindingRegions(expected, region("public node: Node; public node: Node;")), /重复绑定字段/);
+    assert.throws(() => compareThorBindingRegions(expected, expected + expected), /唯一的 uikiller/);
+});
+
+test("CLI 检查过期声明时返回非零，写回后声明一致", t => {
+    const project = createProject();
+    t.after(() => {
+        assert.equal(path.dirname(project.root), os.tmpdir());
+        fs.rmSync(project.root, { recursive: true, force: true });
+    });
+    const run = (...flags) => spawnSync(process.execPath, [path.resolve(__dirname, "../thor/export-thor-bindings.js"),
+        "--asset", path.relative(project.root, project.asset), "--node", "Root",
+        "--script", path.relative(project.root, project.script), ...flags],
+    { cwd: project.root, encoding: "utf8", windowsHide: true });
+    const before = fs.readFileSync(project.script, "utf8");
+    const stale = run("--check");
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /绑定声明过期/);
+    assert.match(stale.stderr, /\+ _Action1/);
+    assert.match(stale.stderr, /--write/);
+    assert.equal(run("--check", "--write").status, 1);
+    assert.equal(fs.readFileSync(project.script, "utf8"), before);
+    const written = run("--write");
+    assert.equal(written.status, 0, written.stderr);
+    const current = run("--check");
+    assert.equal(current.status, 0, current.stderr);
+    assert.match(current.stdout, /绑定声明一致/);
 });

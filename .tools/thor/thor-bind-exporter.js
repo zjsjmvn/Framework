@@ -420,6 +420,10 @@ function parseArgs(argv) {
             args.write = true;
             continue;
         }
+        if (arg === "--check") {
+            args.check = true;
+            continue;
+        }
         if (arg === "--asset") {
             args.assetPath = argv[++index];
             continue;
@@ -447,6 +451,9 @@ function parseArgs(argv) {
     }
     if (!args.nodeName) {
         throw new Error("--node is required.");
+    }
+    if (args.check && args.write) {
+        throw new Error("--check 与 --write 不能同时使用。");
     }
     return args;
 }

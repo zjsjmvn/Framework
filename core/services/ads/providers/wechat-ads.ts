@@ -1,4 +1,4 @@
-import { ShowRewardVideoCallBackMsg, InterstitialAdBundle, BannerAdBundle, RewardVideoBundle, AdsManager, ShowInterstitialAdCallBackMsg, RewardVideoConfig, InterstitialConfig, BannerConfig, GeZiAdBundle, GeZiAdConfig } from '../ads-manager';
+import { preloadMiniGameRewardVideo, showMiniGameRewardVideo, ShowRewardVideoCallBackMsg, InterstitialAdBundle, BannerAdBundle, RewardVideoBundle, AdsManager, ShowInterstitialAdCallBackMsg, RewardVideoConfig, InterstitialConfig, BannerConfig, GeZiAdBundle, GeZiAdConfig } from '../ads-manager';
 import { error, log, screen, view } from 'cc';
 import { IAdProvider } from './iad-provider';
 /**
@@ -160,65 +160,10 @@ export default class WeChatAds implements IAdProvider {
     }
 
     showRewardVideo(posName: string): Promise<ShowRewardVideoCallBackMsg> {
-        return new Promise((resolve, reject) => {
-            if (this.isShowingRewardVideo) {
-                let msg = new ShowRewardVideoCallBackMsg();
-                msg.success = false;
-                msg.errMsg = "广告正在播放中";
-                resolve(msg);
-                return;
-            }
-            this.isShowingRewardVideo = true;
-
-            let bundle = this.rewardVideoInstanceMap.get(posName);
-            let msg = new ShowRewardVideoCallBackMsg();
-            if (bundle) {
-                console.log(">> WeChatAds::showRewardVideo");
-                if (!!bundle.rewardVideoInstance) {
-                    let onCloseFunc = (res) => {
-                        // 用户点击了【关闭广告】按钮
-                        if (!!res && res.isEnded) {
-                            msg.success = true;
-                        } else {
-                            msg.errMsg = "广告被关闭，奖励失败";
-                        }
-                        this.isShowingRewardVideo = false;
-                        console.log(">> WeChatAds::onClose");
-                        resolve(msg);
-                        bundle.rewardVideoInstance.load();
-                        // 取消
-                        bundle.rewardVideoInstance.offClose(onCloseFunc);
-                    }
-                    bundle.rewardVideoInstance.onClose(onCloseFunc);
-                    bundle.rewardVideoInstance.show().then(() => {
-                        console.log('>> WeChatAds 广告显示成功');
-                        bundle.hasRewardVideoInCache = false;
-                    }).catch((err) => {
-                        console.error('>> WeChatAds::showRewardVideo 广告组件出现问题', JSON.stringify(err));
-                        msg.success = false;
-                        msg.errMsg = TTRewardVideoErrMsg[err.errCode] || '广告播放失败';
-                        bundle.hasRewardVideoInCache = false;
-                        bundle.rewardVideoInstance.load();
-                        this.isShowingRewardVideo = false;
-                        resolve(msg);
-                    });
-                } else {
-                    error(`>> WeChatAds::rewardedVideoAd rewardVideoInstance为空`);
-                    this.isShowingRewardVideo = false;
-                    msg.success = false;
-                    msg.errMsg = '广告初始化失败，实例为空';
-                    resolve(msg);
-                }
-            }
-            else {
-                error(`>> WeChatAds::rewardedVideoAd 无法找到posName=${posName}的广告`);
-                msg.success = false;
-                this.isShowingRewardVideo = false;
-                msg.errMsg = `无法找到posName=${posName}的广告`;
-                resolve(msg);
-            }
-        })
+        return showMiniGameRewardVideo(this, posName, this.rewardVideoInstanceMap.get(posName),
+            err => TTRewardVideoErrMsg[err?.errCode] || "广告播放失败");
     }
+
     /**
      * @description 预加载广告
      * @date 2019-09-09
@@ -229,25 +174,19 @@ export default class WeChatAds implements IAdProvider {
         if (!window['wx']) {
             return Promise.resolve(true);
         }
-        this.rewardVideoInstanceMap.forEach((value, key) => {
-            if (!!value) {
-                value.rewardVideoInstance.load()
-                    .then(() => {
-                        console.log(`WeChatAds ${key}拉取视频广告成功`);
-                        value.hasRewardVideoInCache = true;
-                    })
-                    .catch(() => {
-                        console.log(`WeChatAds ${key}拉取视频广告失败`);
-                        value.hasRewardVideoInCache = false;
-                    })
-            }
-        })
+        this.rewardVideoInstanceMap.forEach(bundle => {
+            void preloadMiniGameRewardVideo(bundle);
+        });
         return Promise.resolve(true);
     }
 
     hasRewardVideo(posName: string): boolean {
-        let bundle = this.rewardVideoInstanceMap.get(posName);
-        return bundle.hasRewardVideoInCache;
+        const bundle = this.rewardVideoInstanceMap.get(posName);
+        if (!bundle?.rewardVideoInstance) return false;
+        if (bundle.hasRewardVideoInCache) return true;
+        // 预加载失败后，下一次请求仍有机会重新填充缓存。
+        if (!this.isShowingRewardVideo) void preloadMiniGameRewardVideo(bundle);
+        return false;
     }
 
 

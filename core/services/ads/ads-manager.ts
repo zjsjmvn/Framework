@@ -97,6 +97,82 @@ export class RewardVideoBundle {
     rewardAdId
 }
 
+const RewardVideoTimeoutMs = 120_000;
+
+/** 同一广告位只发起一次预加载，失败时允许下次重试。 */
+export async function preloadMiniGameRewardVideo(bundle: RewardVideoBundle): Promise<void> {
+    if (!bundle?.rewardVideoInstance || bundle.isPreloading) return;
+    bundle.isPreloading = true;
+    let timer: ReturnType<typeof setTimeout>;
+    try {
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("激励视频预加载超时")), RewardVideoTimeoutMs);
+        });
+        await Promise.race([bundle.rewardVideoInstance.load(), timeout]);
+        bundle.hasRewardVideoInCache = true;
+    } catch (err) {
+        bundle.hasRewardVideoInCache = false;
+        console.warn("激励视频预加载失败", err);
+    } finally {
+        clearTimeout(timer);
+        bundle.isPreloading = false;
+    }
+}
+
+/** 字节和微信的 show 成功仅表示已展示。必须等待本次关闭、报错或超时才能释放播放锁。 */
+export function showMiniGameRewardVideo(
+    provider: IAdProvider,
+    posName: string,
+    bundle: RewardVideoBundle | undefined,
+    errorMessage: (error: any) => string,
+): Promise<ShowRewardVideoCallBackMsg> {
+    const msg = new ShowRewardVideoCallBackMsg();
+    if (provider.isShowingRewardVideo) {
+        msg.errMsg = "广告正在播放中";
+        return Promise.resolve(msg);
+    }
+    if (!bundle?.rewardVideoInstance) {
+        msg.errMsg = bundle ? "广告初始化失败，实例为空" : "无法找到posName=" + posName + "的广告";
+        return Promise.resolve(msg);
+    }
+
+    const ad = bundle.rewardVideoInstance;
+    provider.isShowingRewardVideo = true;
+    bundle.hasRewardVideoInCache = false;
+    return new Promise(resolve => {
+        let settled = false;
+        const finish = (success: boolean, errMsg: string, skip = false) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try { ad.offClose?.(onClose); } catch (err) { console.warn("解绑激励视频关闭回调失败", err); }
+            try { ad.offError?.(onError); } catch (err) { console.warn("解绑激励视频错误回调失败", err); }
+            provider.isShowingRewardVideo = false;
+            bundle.hasRewardVideoInCache = false;
+            msg.success = success;
+            msg.errMsg = errMsg;
+            msg.skip = skip;
+            resolve(msg);
+            // 下一条广告的加载失败不能影响本次结果。
+            void preloadMiniGameRewardVideo(bundle);
+        };
+
+        const onClose = (res?: { isEnded?: boolean }) => {
+            if (res?.isEnded === true) finish(true, "");
+            else finish(false, "广告被关闭，奖励失败", res?.isEnded === false);
+        };
+        const onError = (err: any) => finish(false, errorMessage(err));
+        const timer = setTimeout(() => finish(false, "广告播放超时"), RewardVideoTimeoutMs);
+        try {
+            ad.onClose(onClose);
+            if (!settled) ad.onError(onError);
+            if (!settled) Promise.resolve(ad.show()).catch(onError);
+        } catch (err) {
+            onError(err);
+        }
+    });
+}
+
 export class InterstitialAdBundle {
     public interstitialInstance;
     public interstitialId;

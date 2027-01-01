@@ -44,11 +44,27 @@ export function writeBuildEnvToBuildOutput(rootDir: string, env: BuildEnvOptions
         // JSB 以 data 为资源根目录，按完整文件名加载脚本。
         output = path.dirname(nativeEntry);
         injectGameJsLoader(nativeEntry, "require('build-env.js');");
+        normalizeGradlePaths(path.join(rootDir, "proj", "gradle.properties"));
     } else {
         throw new Error(`build environment entry is missing: expected game.js, index.html or data/main.js in ${rootDir}`);
     }
 
     fs.writeFileSync(path.join(output, BUILD_ENV_FILE_NAME), createBuildEnvScript(env), "utf8");
+}
+
+// Creator 按 UTF-8 写入路径，Gradle 的 Properties.load(InputStream) 按 Latin-1 读取。
+// 仅转义路径中的非 ASCII 字符。Windows 上 AGP 还会在解析项目时检查根目录。
+function normalizeGradlePaths(filename: string): void {
+    if (!fs.existsSync(filename)) return;
+    const original = fs.readFileSync(filename, "utf8");
+    const windowsProject = /^(?:NATIVE_DIR|RES_PATH)=[A-Za-z]:.*[^\x00-\x7f]/m.test(original);
+    let normalized = original.replace(/^(?:NATIVE_DIR|RES_PATH|COCOS_ENGINE_PATH|RELEASE_STORE_FILE)=.*/gm,
+        line => line.replace(/[^\x00-\x7f]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")));
+    if (windowsProject && !/^\s*android\.overridePathCheck\s*=/m.test(original)) {
+        const newline = original.includes("\r\n") ? "\r\n" : "\n";
+        normalized += newline + "android.overridePathCheck=true" + newline;
+    }
+    if (normalized !== original) fs.writeFileSync(filename, normalized, "utf8");
 }
 
 function injectGameJsLoader(gameJsPath: string, loader = BUILD_ENV_REQUIRE_LINE): void {

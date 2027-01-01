@@ -80,6 +80,20 @@ test("无输出入口时失败，不生成孤立环境文件", () => temporary(d
     assert.equal(fs.existsSync(path.join(directory, "build-env.js")), false);
 }));
 
+test("原生 Gradle 路径兼容中文目录，保留其他配置，重复导出不叠加", () => temporary(directory => {
+    fs.mkdirSync(path.join(directory, "data"));
+    fs.mkdirSync(path.join(directory, "proj"));
+    fs.writeFileSync(path.join(directory, "data", "main.js"), "start();");
+    const config = path.join(directory, "proj", "gradle.properties");
+    fs.writeFileSync(config, "NATIVE_DIR=F:/游戏/native\r\nRES_PATH=F:/游戏/build\r\nPROP_APP_NAME=保留\r\n");
+    writer.writeBuildEnvToBuildOutput(directory, env);
+    writer.writeBuildEnvToBuildOutput(directory, env);
+    const result = fs.readFileSync(config, "utf8");
+    assert.ok(result.includes("NATIVE_DIR=F:/\\u6e38\\u620f/native\r\nRES_PATH=F:/\\u6e38\\u620f/build"));
+    assert.ok(result.includes("PROP_APP_NAME=保留"));
+    assert.equal(result.split("android.overridePathCheck=true").length, 2);
+}));
+
 test("构建钩子注入所选配置，默认开发环境，无额外确认交互", async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "cocos-build-hook-"));
     try {

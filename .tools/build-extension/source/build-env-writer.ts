@@ -34,22 +34,28 @@ export function writeBuildEnvToBuildOutput(rootDir: string, env: BuildEnvOptions
 
     const gameJsPath = path.join(rootDir, "game.js");
     const indexHtmlPath = path.join(rootDir, "index.html");
+    const nativeEntry = path.join(rootDir, "data", "main.js");
+    let output = rootDir;
     if (fs.existsSync(gameJsPath)) {
         injectGameJsLoader(gameJsPath);
     } else if (fs.existsSync(indexHtmlPath)) {
         injectIndexHtmlLoader(indexHtmlPath);
+    } else if (fs.existsSync(nativeEntry)) {
+        // JSB 以 data 为资源根目录，按完整文件名加载脚本。
+        output = path.dirname(nativeEntry);
+        injectGameJsLoader(nativeEntry, "require('build-env.js');");
     } else {
-        throw new Error(`build environment entry is missing: expected game.js or index.html in ${rootDir}`);
+        throw new Error(`build environment entry is missing: expected game.js, index.html or data/main.js in ${rootDir}`);
     }
 
-    fs.writeFileSync(path.join(rootDir, BUILD_ENV_FILE_NAME), createBuildEnvScript(env), "utf8");
+    fs.writeFileSync(path.join(output, BUILD_ENV_FILE_NAME), createBuildEnvScript(env), "utf8");
 }
 
-function injectGameJsLoader(gameJsPath: string): void {
+function injectGameJsLoader(gameJsPath: string, loader = BUILD_ENV_REQUIRE_LINE): void {
     const content = fs.readFileSync(gameJsPath, "utf8");
     const newline = content.includes("\r\n") ? "\r\n" : "\n";
-    const lines = content.split(/\r\n|\n/).filter(line => line.trim() !== BUILD_ENV_REQUIRE_LINE);
-    fs.writeFileSync(gameJsPath, [BUILD_ENV_REQUIRE_LINE, ...lines].join(newline), "utf8");
+    const lines = content.split(/\r\n|\n/).filter(line => line.trim() !== loader);
+    fs.writeFileSync(gameJsPath, [loader, ...lines].join(newline), "utf8");
 }
 
 function injectIndexHtmlLoader(indexHtmlPath: string): void {

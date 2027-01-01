@@ -61,6 +61,20 @@ test("网页入口重复注入一次，缺少 head 时仍可加载环境", () =>
     });
 });
 
+test("原生入口从 data 加载环境，重建时只注入一次并更新开关", () => temporary(directory => {
+    const data = path.join(directory, "data");
+    fs.mkdirSync(data);
+    const entry = path.join(data, "main.js");
+    fs.writeFileSync(entry, "require('src/system.bundle.js');\n");
+    writer.writeBuildEnvToBuildOutput(directory, { ...env, useProductAds: false });
+    writer.writeBuildEnvToBuildOutput(directory, env);
+    assert.equal(fs.readFileSync(entry, "utf8"), "require('build-env.js');\nrequire('src/system.bundle.js');\n");
+    const context = { console };
+    vm.runInNewContext(fs.readFileSync(path.join(data, "build-env.js"), "utf8"), context);
+    assert.equal(JSON.stringify(context.__APP_BUILD_ENV__), JSON.stringify(env));
+    assert.equal(fs.existsSync(path.join(directory, "build-env.js")), false);
+}));
+
 test("无输出入口时失败，不生成孤立环境文件", () => temporary(directory => {
     assert.throws(() => writer.writeBuildEnvToBuildOutput(directory, env), /game\.js|index\.html/);
     assert.equal(fs.existsSync(path.join(directory, "build-env.js")), false);

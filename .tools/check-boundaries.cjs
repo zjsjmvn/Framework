@@ -25,8 +25,14 @@ function resolveLocal(from, specifier) {
 }
 
 function specifiers(source) {
-    const values = [];
+    // 仅用于声明的宿主依赖也会让另一个游戏无法完成类型检查。
+    const values = source.referencedFiles.map(reference => reference.fileName);
+    if (source.typeReferenceDirectives.length) {
+        throw new Error(`${relative(source.fileName)}：框架源码不能依赖宿主提供的外部类型包`);
+    }
     function visit(node) {
+        if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteralLike(node.argument.literal)) values.push(node.argument.literal.text);
         if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) values.push(node.moduleSpecifier.text);
         if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) values.push(node.moduleReference.expression.text);
         if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword
@@ -89,6 +95,9 @@ function scan(options = {}) {
         && !relative(dependency).startsWith('cocos/'));
     const cocosCount = closure(path.join(frameworkRoot, 'cocos/index.ts'), dependency => dependency === 'cc' || dependency === 'cc/env'
         || !/core\/services\/(?:ads\/providers|platforms)\//.test(relative(dependency)));
+    // 平台客户端由宿主注入 JSB 桥，测试和其他宿主无需加载引擎。
+    closure(path.join(frameworkRoot, 'core/services/platforms/google-play/google-play-client.ts'),
+        dependency => dependency !== 'cc' && dependency !== 'cc/env' && !relative(dependency).startsWith('cocos/'));
     return { sources: graph.size, runtimeCount, cocosCount };
 }
 

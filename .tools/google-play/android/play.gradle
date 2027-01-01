@@ -1,0 +1,87 @@
+// 在宿主 app/build.gradle 的 android 和 dependencies 块之后应用。只编译选中的能力。
+def root = project.googlePlay.root
+def features = project.googlePlay.features
+def supported = ['reward', 'interstitial', 'billing', 'cloud']
+if (!(features instanceof List) || features.isEmpty() || !supported.containsAll(features)) {
+    throw new GradleException("googlePlay.features 请从 $supported 选择需要的能力。")
+}
+def units = ['reward', 'interstitial'].findAll { it in features }.collect { it + 'Unit' }
+def billing = 'billing' in features
+def cloud = 'cloud' in features
+def sources = android.sourceSets.main.java
+sources.srcDir new File(root, 'common')
+if (units) {
+    sources.srcDir new File(root, 'ads')
+    dependencies.add('implementation', 'com.google.android.gms:play-services-ads:25.6.0')
+    dependencies.add('implementation', 'com.google.android.ump:user-messaging-platform:4.0.0')
+}
+if (billing) {
+    sources.srcDir new File(root, 'billing')
+    dependencies.add('implementation', 'com.android.billingclient:billing:9.2.1')
+}
+if (cloud) {
+    sources.srcDir new File(root, 'cloud')
+    dependencies.add('implementation', 'com.google.android.gms:play-services-games-v2:22.1.0')
+}
+
+def play = new Properties()
+def local = file('../play.properties')
+if (local.isFile()) local.withInputStream { play.load(it) }
+def configured = { name -> play.getProperty(name, '').trim() }
+def licenseKey = billing ? configured('playLicenseKey') : ''
+def demo = 'ca-app-pub-3940256099942544'
+def samples = [admobAppId: demo + '~3347511713', rewardUnit: demo + '/5224354917',
+               interstitialUnit: demo + '/1033173712']
+def adKeys = units ? ['admobAppId'] + units : []
+def liveAds = adKeys.collectEntries { [(it): configured(it)] }
+def testAds = samples.findAll { key, value -> key in adKeys }
+
+// 保留宿主已有的占位符和签名。内测沿用 release 优化，输出未签名包，使用官方测试广告。
+android {
+    if (billing) defaultConfig.manifestPlaceholders.put('playLicenseKey', licenseKey ?: 'disabled')
+    if (cloud) defaultConfig.manifestPlaceholders.put('playGamesEnabled', 'true')
+    buildTypes {
+        playInternal {
+            initWith release
+            matchingFallbacks = ['release']
+            signingConfig = null
+            manifestPlaceholders.putAll(testAds)
+        }
+        debug {
+            manifestPlaceholders.putAll(testAds)
+            if (cloud) manifestPlaceholders.put('playGamesEnabled', 'false')
+        }
+        release {
+            manifestPlaceholders.putAll(liveAds)
+        }
+    }
+}
+
+// 在 Creator 生成的资源上构建。阻止带调试工具、占位包名、无效许可公钥或测试广告的误发布。
+tasks.matching { it.name ==~ /pre.*(Release|PlayInternal)Build/ }.configureEach {
+    doFirst {
+        if (APPLICATION_ID.startsWith('com.example.')) {
+            throw new GradleException('请先设置 Google Play 正式包名。')
+        }
+        def envScript = file("$RES_PATH/data/build-env.js")
+        if (PROP_IS_DEBUG.toBoolean() || !envScript.isFile() ||
+            !(envScript.text =~ /"useDebugTool"\s*:\s*false/)) {
+            throw new GradleException('请关闭 Creator 的 Debug 和调试工具并重新构建。')
+        }
+        if (name.endsWith('ReleaseBuild') && units) {
+            def ids = units.collect { liveAds[it] }
+            if (liveAds.values().any { it.startsWith(demo) } || !(liveAds.admobAppId ==~ /ca-app-pub-\d{16}~\d{10}/) ||
+                ids.any { !(it ==~ /ca-app-pub-\d{16}\/\d{10}/) } || ids.toSet().size() != ids.size()) {
+                throw new GradleException("请在 play.properties 中填写正式且互不重复的广告标识 $adKeys")
+            }
+        }
+        if (billing) {
+            try {
+                java.security.KeyFactory.getInstance('RSA').generatePublic(
+                    new java.security.spec.X509EncodedKeySpec(licenseKey.decodeBase64()))
+            } catch (Exception ignored) {
+                throw new GradleException('请在 play.properties 中填写当前应用的 Google Play 许可公钥。')
+            }
+        }
+    }
+}

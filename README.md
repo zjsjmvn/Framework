@@ -16,6 +16,10 @@ import { ECS, NumericComponent, NumericType } from './framework/runtime';
 import { GameContext, UIManager, UIPopup } from './framework/cocos';
 ```
 
+## Google Play
+
+[多游戏接入指南](.tools/google-play/README.md) 提供 Creator 预设生成命令、Gradle 配置、清单、Activity 和 TypeScript 示例。Android 可独立启用激励视频、插屏、一次性商品和云存档。项目只需引用一套 [GooglePlayClient](core/services/platforms/google-play/google-play-client.ts) 和 [原生模块](.tools/google-play/android)，按需编译 SDK。包名、广告位、商品和奖励、快照格式、同步策略及界面归宿主所有。
+
 ## 接入与资源要求
 
 将仓库固定到宿主的 `assets/game/scripts/framework` 并提交子模块引用。资源和目录的 `.meta` 必须与源码一同入库，移动资源时保留原 UUID。
@@ -45,4 +49,4 @@ Creator 声明生成后，执行 `.tools/check-cocos-types.cjs --project-root <�
 
 在宿主根目录运行 `node <框架目录>/.tools/thor/export-thor-bindings.js --asset <资源> --node <节点> --component <类名>` 可离线导出绑定。加 `--script <脚本> --check` 会按字段和类型检查声明，只读并在发现差异时返回非零退出码。将 `--check` 换成 `--write` 可重新生成已有 `uikiller` 区块。
 
-构建扩展的接入方式由对应 `.tools` 子目录说明维护。触摸、弹窗动画、平台广告和原生音频仍需在 Creator 预览或对应真机验证。
+在宿主根目录执行 `node assets/game/scripts/framework/.tools/build-extension/install.cjs .` 编译安装构建扩展。将生成的 `extensions/build-extension/` 加入宿主忽略列表，更新后在 Creator 中重载。触摸、弹窗动画、平台广告和原生音频仍需在 Creator 预览或对应真机验证。

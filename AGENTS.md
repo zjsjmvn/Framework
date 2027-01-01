@@ -13,6 +13,7 @@
 - `libs/`：底层库和第三方依赖封装，包括 ECS、http、encrypt、reflect、async；涉及 `libs/ecs/` 时继续阅读 `libs/ecs/AGENTS.md`。
 - `core/game-context.ts`：服务注册和获取入口。
 - `core/services/`：事件、本地存储、音频、广告、分享、录屏、平台适配；涉及 `core/services/ads/` 时继续阅读 `core/services/ads/AGENTS.md`。
+- Google Play 的可选 JSB 客户端位于 `core/services/platforms/google-play/`，Android 分模块源码与预设工具位于 [`.tools/google-play/`](.tools/google-play/README.md)。两端协议同步更新，保持各项 SDK 可独立编译。商品类型、广告位置、快照槽名和校验由宿主传入。
 - `core/ui/`：UI 自动绑定、弹窗管理、MVVM、红点系统和基础 UI 组件；涉及该目录时继续阅读 `core/ui/AGENTS.md`。
 - `core/guide/`：旧引导系统，仍保留兼容。
 - `core/guide-next/`：新引导系统，已有独立 `AGENTS.md`，维护时同时遵守子目录说明。

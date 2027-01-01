@@ -35,6 +35,23 @@ function temporary(callback) {
     finally { fs.rmSync(directory, { recursive: true, force: true }); }
 }
 
+test("独立项目可安装和更新构建扩展，其他项目目录不会被覆盖", () => temporary(directory => {
+    const { install } = require("../build-extension/install.cjs");
+    assert.throws(() => install(directory), /assets/);
+    fs.mkdirSync(path.join(directory, "assets"));
+    const output = install(directory);
+    assert.equal(require(path.join(output, "package.json")).name, "build-extension");
+    const entry = path.join(output, "dist/hooks.js");
+    assert.equal(typeof require(entry).onAfterBuild, "function");
+    fs.writeFileSync(entry, "旧版本");
+    install(directory);
+    assert.match(fs.readFileSync(entry, "utf8"), /onAfterBuild/);
+    fs.unlinkSync(path.join(output, "来源说明.md"));
+    fs.writeFileSync(entry, "保留");
+    assert.throws(() => install(directory), /保留原文件/);
+    assert.equal(fs.readFileSync(entry, "utf8"), "保留");
+}));
+
 test("小游戏入口重复注入一次并保留原代码", () => temporary(directory => {
     const entry = path.join(directory, "game.js");
     fs.writeFileSync(entry, "require('./build-env');\r\nloadEngine();\r\nrequire('./build-env');\r\n");

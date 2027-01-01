@@ -17,6 +17,15 @@ test('边界检查覆盖导入、转导出和动态模块，跳过注释及普�
     assert.throws(() => specifiers(ts.createSourceFile('动态.ts', 'import(variablePath)', ts.ScriptTarget.ES2020, true)), /显式审查/);
 });
 
+test('类型查询和三斜线引用也不能绕过宿主依赖检查', () => {
+    const parse = text => ts.createSourceFile('平台.ts', text, ts.ScriptTarget.ES2020, true);
+    const source = parse(`/// <reference path="../game.d.ts" />
+        type Profile = import('../game').Profile;
+        type Callback = typeof import('./api').callback;`);
+    assert.deepEqual(specifiers(source), ['../game.d.ts', '../game', './api']);
+    assert.throws(() => specifiers(parse('/// <reference types="node" />')), /外部类型包/);
+});
+
 test('边界检查拒绝宿主源码、缺失模块和跨平台大小写差异', () => {
     const entry = path.resolve(__dirname, '../../runtime/index.ts');
     assert.throws(() => resolveLocal(entry, '../../../../../../package.json'), /越出框架|依赖缺失/);
